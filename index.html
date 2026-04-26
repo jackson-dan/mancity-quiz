@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Man City Trivia Game Show</title>
+
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        background: #050a15;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        font-family: 'Arial', sans-serif;
+        color: white;
+    }
+
+    /* Full-screen jump scare overlay */
+    #scare-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background-image: url('scare.png');
+        background-size: cover;
+        background-position: center;
+        background-color: black;
+        z-index: 9999;
+    }
+
+    /* Fixed 16:9 aspect ratio container */
+    #game-container {
+        position: relative;
+        width: 100%;
+        max-width: 177.78vh;
+        aspect-ratio: 16 / 9;
+        background-image: url('manCity.png');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        overflow: hidden;
+        container-type: inline-size; 
+        box-shadow: 0 0 30px rgba(108, 171, 221, 0.2);
+    }
+
+    /* Target screen skewing & positioning for the right-side screen */
+    #quiz-screen {
+        position: absolute;
+        top: 28.2%;
+        left: 54.8%;
+        width: 22%;
+        height: 27%;
+        transform: perspective(325px) rotateY(-14deg) rotateX(0deg) skewY(-1deg);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 1%;
+        box-sizing: border-box;
+        text-align: center;
+        background: rgba(0, 30, 80, 1);
+    }
+
+    /* START SCREEN UI */
+    #start-ui {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+    }
+
+    #start-ui h2 {
+        font-size: 1.8cqw;
+        margin: 0 0 5% 0;
+        text-transform: uppercase;
+        font-weight: 900;
+        color: #ffffff;
+        text-shadow: 0 0 8px rgba(255, 255, 255, 0.8), 0 0 15px #6CABDD;
+    }
+
+    #player-name-input {
+        background: rgba(10, 30, 80, 0.8);
+        border: 2px solid #6CABDD;
+        color: white;
+        padding: 4%;
+        font-size: 1.2cqw;
+        font-weight: bold;
+        border-radius: 6px;
+        text-align: center;
+        width: 80%;
+        margin-bottom: 5%;
+        box-shadow: inset 0 0 10px rgba(108, 171, 221, 0.3);
+        text-transform: uppercase;
+    }
+
+    #player-name-input:focus {
+        outline: none;
+        border-color: #fff;
+        box-shadow: 0 0 10px #6CABDD, inset 0 0 10px #fff;
+    }
+
+    #player-name-input::placeholder {
+        color: rgba(255, 255, 255, 0.5);
+    }
+
+    #start-btn {
+        background: linear-gradient(90deg, #6CABDD, #1C2C5B);
+        border: 2px solid #fff;
+        color: white;
+        padding: 4% 8%;
+        font-size: 1.2cqw;
+        font-weight: bold;
+        border-radius: 6px;
+        cursor: pointer;
+        box-shadow: 0 0 10px rgba(108, 171, 221, 0.5);
+        transition: all 0.2s ease;
+        text-transform: uppercase;
+    }
+
+    #start-btn:hover {
+        background: rgba(108, 171, 221, 0.8);
+        box-shadow: 0 0 15px #6CABDD, inset 0 0 15px #fff;
+    }
+
+    /* QUESTION UI */
+    #question-ui {
+        display: none; 
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+    }
+
+    #question {
+        font-size: 1.6cqw;
+        margin: 0 0 5% 0;
+        text-transform: uppercase;
+        font-weight: 900;
+        color: #ffffff;
+        text-shadow: 0 0 8px rgba(255, 255, 255, 0.8), 0 0 15px #6CABDD;
+    }
+
+    #answers {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6%;
+        width: 95%;
+    }
+
+    #answers button {
+        background: rgba(10, 30, 80, 0.6);
+        border: 2px solid #6CABDD;
+        color: white;
+        padding: 6% 2%;
+        font-size: 1cqw;
+        font-weight: bold;
+        border-radius: 6px;
+        cursor: pointer;
+        box-shadow: inset 0 0 10px rgba(108, 171, 221, 0.3);
+        transition: all 0.2s ease;
+        text-transform: uppercase;
+        backdrop-filter: blur(2px);
+    }
+
+    #answers button:hover:not(:disabled) {
+        background: rgba(108, 171, 221, 0.5);
+        box-shadow: 0 0 15px #6CABDD, inset 0 0 15px #fff;
+        border-color: #fff;
+    }
+
+    #answers button:disabled {
+        cursor: default;
+    }
+
+    /* Feedback Colors */
+    #answers button.correct-btn {
+        background: rgba(40, 167, 69, 0.8) !important;
+        border-color: #28a745 !important;
+        box-shadow: 0 0 15px #28a745, inset 0 0 10px #fff !important;
+        color: white !important;
+    }
+
+    #answers button.wrong-btn {
+        background: rgba(220, 53, 69, 0.8) !important;
+        border-color: #dc3545 !important;
+        box-shadow: 0 0 15px #dc3545, inset 0 0 10px #fff !important;
+        color: white !important;
+    }
+
+    /* Target screen skewing & positioning for the player podium */
+    #podium-screen {
+        position: absolute;
+        top: 70.5%;       
+        left: 43.2%;        
+        width: 15%;       
+        height: 13.5%;    
+        transform: perspective(400px) rotateX(33deg);
+        background: rgba(10, 30, 80, 1);
+        border: 2px solid #6CABDD;
+        box-shadow: inset 0 0 15px rgba(108, 171, 221, 0.5);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-evenly;
+        padding: 1% 2%;
+        box-sizing: border-box;
+        border-radius: 4px;
+    }
+
+    .podium-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+    }
+
+    .podium-text {
+        font-size: 1.2cqw;
+        font-weight: bold;
+        color: #fff;
+        text-shadow: 0 0 5px #6CABDD;
+        text-transform: uppercase;
+    }
+
+    #hint-btn {
+        background: linear-gradient(90deg, #6CABDD, #1C2C5B);
+        border: 1px solid #fff;
+        color: white;
+        padding: 2% 6%;
+        font-size: 1cqw;
+        font-weight: bold;
+        border-radius: 4px;
+        cursor: pointer;
+        text-transform: uppercase;
+        transition: 0.3s;
+    }
+
+    #hint-btn:hover {
+        box-shadow: 0 0 10px #6CABDD;
+        transform: scale(1.05);
+    }
+
+</style>
+</head>
+
+<body>
+
+<div id="scare-overlay"></div>
+
+<div id="game-container">
+    
+    <div id="quiz-screen">
+        <div id="start-ui">
+            <h2>City Quiz Challenge</h2>
+            <input type="text" id="player-name-input" placeholder="ENTER YOUR NAME" maxlength="12" autocomplete="off">
+            <button id="start-btn" onclick="startGame()">START GAME</button>
+        </div>
+
+        <div id="question-ui">
+            <h2 id="question"></h2>
+            <div id="answers"></div>
+        </div>
+    </div>
+
+    <div id="podium-screen">
+        <div class="podium-row">
+            <div id="player-name-display" class="podium-text">PLAYER 1</div>
+            <div id="score" class="podium-text">SCORE: 0</div>
+        </div>
+        <div class="podium-row">
+            <div id="timer" class="podium-text">TIME: --</div>
+            <button id="hint-btn" onclick="useHint()">💡 HINT</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+let score=0
+let currentQuestion=0
+let time=15
+let timer
+let playerName="PLAYER 1"
+
+let correctSound = new Audio("correct.mp3")
+let wrongSound = new Audio("wrong.mp3")
+let scareSound = new Audio("scare.mp3") 
+
+let questions=[
+{q:"Who is Manchester City's manager?",a:["Guardiola","Klopp","Arteta","Ten Hag"],c:0,h:"Spanish manager"},
+{q:"Which striker joined in 2022?",a:["Mbappe","Haaland","Kane","Benzema"],c:1,h:"Norwegian goal machine"},
+{q:"City's stadium?",a:["Old Trafford","Etihad","Anfield","Emirates"],c:1,h:"Named after an airline"},
+{q:"Belgian assist king?",a:["De Bruyne","Hazard","Lukaku","Tielemans"],c:0,h:"Midfielder with blonde hair"},
+{q:"City won this first in 2023",a:["Europa","Champions Lg","FA Cup","Carabao"],c:1,h:"Biggest European trophy"},
+{q:"City's colors?",a:["Blue/White","Red","Green","Black"],c:0,h:"Sky colored"},
+{q:"City's city?",a:["London","Manchester","Liverpool","Leeds"],c:1,h:"Northern England"},
+{q:"City rival?",a:["Liverpool","Man United","Arsenal","Chelsea"],c:1,h:"Same city"},
+{q:"Song fans sing?",a:["Wonderwall","Blue Moon","Hey Jude","Yellow"],c:1,h:"About the moon"},
+{q:"Brazilian goalkeeper?",a:["Alisson","Ederson","Neuer","Ter Stegen"],c:1,h:"Amazing with his feet"}
+]
+
+function startGame() {
+    let inputName = document.getElementById("player-name-input").value;
+    if (inputName && inputName.trim() !== "") {
+        playerName = inputName.trim().toUpperCase();
+    }
+    
+    document.getElementById("player-name-display").innerText = playerName;
+    
+    document.getElementById("start-ui").style.display = "none";
+    let qUi = document.getElementById("question-ui");
+    qUi.style.display = "flex"; 
+    
+    loadQuestion();
+}
+
+document.getElementById("player-name-input").addEventListener("keypress", function(event) {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        startGame();
+    }
+});
+
+function loadQuestion(){
+    clearInterval(timer)
+    time=15
+    document.getElementById("timer").innerText="TIME: "+time
+
+    timer=setInterval(()=>{
+        time--
+        document.getElementById("timer").innerText="TIME: "+time
+        if(time==0){
+            wrongSound.play()
+            // If they run out of time, show the correct answer before moving on
+            let allBtns = document.getElementById("answers").querySelectorAll("button");
+            allBtns.forEach(b => b.disabled = true);
+            let correctIndex = questions[currentQuestion].c;
+            if(allBtns[correctIndex]) {
+                allBtns[correctIndex].classList.add("correct-btn");
+            }
+            setTimeout(nextQuestion, 1000);
+        }
+    },1000)
+
+    let q=questions[currentQuestion]
+    document.getElementById("question").innerText=q.q
+
+    let answersDiv=document.getElementById("answers")
+    answersDiv.innerHTML=""
+
+    const letters = ["A: ", "B: ", "C: ", "D: "];
+
+    q.a.forEach((answer,i)=>{
+        let btn=document.createElement("button")
+        btn.innerText= letters[i] + answer
+        
+        // Pass the specific button clicked into the checkAnswer function
+        btn.onclick=function(e){ checkAnswer(i, e.target) } 
+        answersDiv.appendChild(btn)
+    })
+}
+
+function checkAnswer(i, clickedBtn){
+    clearInterval(timer)
+    let correct=questions[currentQuestion].c
+    let allBtns = document.getElementById("answers").querySelectorAll("button");
+
+    // Disable all buttons to prevent double-clicking
+    allBtns.forEach(b => b.disabled = true);
+
+    if(i===correct){
+        score+=10
+        correctSound.play()
+        clickedBtn.classList.add("correct-btn");
+    } else {
+        wrongSound.play()
+        clickedBtn.classList.add("wrong-btn");
+        // Highlight the correct answer so they know what it was
+        allBtns[correct].classList.add("correct-btn");
+    }
+
+    document.getElementById("score").innerText="SCORE: "+score
+    setTimeout(nextQuestion,2000)
+}
+
+function nextQuestion(){
+    currentQuestion++
+    if(currentQuestion<questions.length){
+        loadQuestion()
+    } else {
+        endGame()
+    }
+}
+
+function useHint(){
+    if(document.getElementById("question-ui").style.display === "flex") {
+        let overlay = document.getElementById("scare-overlay");
+        
+        scareSound.currentTime = 0; 
+        scareSound.play();
+        overlay.style.display = "block";
+
+        setTimeout(() => {
+            overlay.style.display = "none";
+        }, 2000);
+    }
+}
+
+function endGame(){
+    document.getElementById("question").innerText="GAME OVER!"
+    document.getElementById("answers").innerHTML=""
+    document.getElementById("timer").innerText="TIME: 0"
+}
+
+</script>
+
+</body>
+</html>
